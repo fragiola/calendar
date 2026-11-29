@@ -5,7 +5,7 @@
 # (Changesets: pull requests only), or needs one that is.
 #
 #   Checks            Biome, the source layout and the generated command reference (`pnpm check`),
-#                     TypeScript, the unit tests, the core's bench budgets (`pnpm bench`), the
+#                     TypeScript, the unit tests, the core's benches (`pnpm bench`, a report), the
 #                     build (with the .d.ts check and the features' bundle guard), then the bundle
 #                     size report (`pnpm size`, a report in the job summary, never a gate).
 #   Package           `pnpm check:package`: builds and packs every package with pnpm, lints the

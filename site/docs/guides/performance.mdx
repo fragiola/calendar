@@ -393,7 +393,7 @@ and column functions and a counter in each. Moving one event in the month view r
 week rows it leaves and enters; in the week view, the two columns. No other row or column renders
 again, and the end-to-end tests check those counts.
 
-Each adapter's tests hold budgets on a busy week with the drag-and-resize example's parts and
+Each adapter's tests count the work on a busy week with the drag-and-resize example's parts and
 stable children functions (`tests/render-counts.test.*`):
 
 | | React | Vue | Angular |
@@ -408,12 +408,15 @@ rows that call their two changed days again (in Angular, each slot cell is a vie
 (`committed()`) only after a render that touched the calendar: a render of the app's other
 state measures nothing.
 
-The examples hold time budgets in the browser, with the CPU slowed four times (about a
-mid-range phone): a week or a month drag of `drag-and-resize` runs at 60 fps (a frame's p95 at
-most 20 ms, no long task over 50 ms), the dropped event is on screen within 50 ms of the release,
-`recurring-events`' scope dialog within 100 ms of the drop (150 ms in a host page that
-promotes the frame over its page), and Next in `week` paints the next week within 50 ms. Each framework's end-to-end suite checks them
-(`examples/shared/e2e/perf.spec.ts`).
+Each framework's end-to-end suite also measures the examples in the browser, with the CPU slowed
+four times (about a mid-range phone), and prints the medians (`examples/shared/e2e/perf.spec.ts`):
+a week or a month drag of `drag-and-resize` (the longest task while it moves, a frame's p95, the
+time from the release to the dropped event on screen), the time from a drop to
+`recurring-events`' scope dialog (also in a host page that promotes the frame over its page), and
+the time from a click on Next in `week` to the next week painted. On a developer machine a frame's
+p95 during a drag was about 17 ms with no long task, a drop showed in 19 to 44 ms, the scope dialog
+in 33 to 63 ms (81 to 127 ms when hosted) and the next week in 34 to 48 ms. These measures are a
+report, not a limit: what the tests assert is behaviour.
 
 ## Other costs that are yours
 
