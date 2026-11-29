@@ -19,28 +19,17 @@ import {
     slot,
 } from "./helpers";
 
-// The examples' performance budgets (Epic #27), on a CPU slowed four times through the DevTools
+// The examples' performance measures (Epic #27), on a CPU slowed four times through the DevTools
 // protocol (Chromium only: the `perf` project, config.ts, runs this file alone after every other
-// spec). A week and a month drag of drag-and-resize: no long task over 50 ms while it moves, a
-// frame's p95 at most 20 ms (60 fps), the dropped event painted within 50 ms of the release. A
-// drop of recurring-events' standup: its scope dialog visible within 100 ms, 150 ms in a host
-// page that promotes the frame over its page (serve.ts, `promote=1`). Next in week: the next
-// week painted within 50 ms of the click.
+// spec). A week and a month drag of drag-and-resize: the longest task while it moves, a frame's
+// p95, the time from the release to the dropped event painted. A drop of recurring-events'
+// standup: the time to its scope dialog visible, also in a host page that promotes the frame over
+// its page (serve.ts, `promote=1`). Next in week: the time to the next week painted.
 //
-// Each measure is the median of 3 runs, each on a fresh page. In CI every budget is doubled: a
-// shared runner is slower and noisier than a developer's machine (AGENTS.md records both).
+// Each measure is the median of 3 runs, each on a fresh page, printed and annotated: a report,
+// never a gate (no time fails a test). What the tests do assert is behaviour: the drop and the
+// dialog shown, the promoted frame's width, the weeks Next reached.
 
-const CI = Boolean(process.env.CI);
-const SCALE = CI ? 2 : 1;
-/** The budgets, in milliseconds (doubled in CI). */
-const BUDGET = {
-    longTask: 50 * SCALE,
-    frameP95: 20 * SCALE,
-    dropPainted: 50 * SCALE,
-    dialogVisible: 100 * SCALE,
-    dialogVisibleHosted: 150 * SCALE,
-    weekNext: 50 * SCALE,
-};
 const RUNS = 3;
 /** The CPU slowdown: a mid-range phone's, about. */
 const THROTTLE = 4;
@@ -238,32 +227,18 @@ function record(report: Record<string, number>) {
     console.log(`perf (${FRAMEWORK}) ${test.info().title}: ${description}`);
 }
 
-/** The drag budgets: medians of the runs' long tasks, frame p95 and painted drop. */
-function expectDragBudgets(all: Probe[]) {
-    const report = {
+/** Records a drag's medians: the runs' longest tasks, frame p95 and painted drop. */
+function recordDrag(all: Probe[]) {
+    record({
         longestTask: median(all.map((run) => Math.max(0, ...run.longTasks))),
         frameP95: median(all.map((run) => p95(run.frames))),
         dropPainted: median(all.map((run) => run.painted ?? Number.NaN)),
-    };
-    record(report);
-    expect(
-        report.longestTask,
-        "the longest task during the drag",
-    ).toBeLessThanOrEqual(BUDGET.longTask);
-    expect(
-        report.frameP95,
-        "a frame's p95 during the drag",
-    ).toBeLessThanOrEqual(BUDGET.frameP95);
-    expect(report.dropPainted, "the drop painted").toBeLessThanOrEqual(
-        BUDGET.dropPainted,
-    );
+    });
 }
 
 test.describe.configure({ mode: "serial" });
 
-test("a week drag runs at 60 fps and its drop paints within 50 ms", async ({
-    page,
-}) => {
+test("a week drag and its drop", async ({ page }) => {
     const all = await runs(page, async (cdp) => {
         const stage = await openExample(page, "drag-and-resize");
         await scrollTo(stage, "08:00");
@@ -276,12 +251,10 @@ test("a week drag runs at 60 fps and its drop paints within 50 ms", async ({
             '[data-calendar-part="column"][data-date="2026-11-25"] [data-event-id="planning"]',
         );
     });
-    expectDragBudgets(all);
+    recordDrag(all);
 });
 
-test("a month drag runs at 60 fps and its drop paints within 50 ms", async ({
-    page,
-}) => {
+test("a month drag and its drop", async ({ page }) => {
     const all = await runs(page, async (cdp) => {
         const stage = await openExample(page, "drag-and-resize");
         await stage.getByRole("button", { name: "Month" }).click();
@@ -295,7 +268,7 @@ test("a month drag runs at 60 fps and its drop paints within 50 ms", async ({
             '[data-calendar-part="day"][data-date="2026-12-09"] [data-event-id="offsite"], [data-calendar-part="week"] [data-event-id="offsite"][data-continues-before]',
         );
     });
-    expectDragBudgets(all);
+    recordDrag(all);
 });
 
 /** Drops Wednesday's standup at 11:00 and measures until its scope dialog is visible. */
@@ -317,21 +290,16 @@ async function dropStandup(
     );
 }
 
-test("a recurring drop shows its scope dialog within 100 ms", async ({
-    page,
-}) => {
+test("a recurring drop shows its scope dialog", async ({ page }) => {
     const all = await runs(page, async (cdp) => {
         const stage = await openExample(page, "recurring-events");
         return dropStandup(page, cdp, stage, page.mainFrame());
     });
     const visible = median(all.map((run) => run.painted ?? Number.NaN));
     record({ dialogVisible: visible });
-    expect(visible, "the scope dialog visible").toBeLessThanOrEqual(
-        BUDGET.dialogVisible,
-    );
 });
 
-test("in a promoting host, the scope dialog is visible within 150 ms", async ({
+test("in a promoting host, the scope dialog shows in the promoted frame", async ({
     page,
 }) => {
     const all = await runs(page, async (cdp) => {
@@ -355,15 +323,12 @@ test("in a promoting host, the scope dialog is visible within 150 ms", async ({
     });
     const visible = median(all.map((run) => run.painted ?? Number.NaN));
     record({ dialogVisibleHosted: visible });
-    expect(visible, "the scope dialog visible").toBeLessThanOrEqual(
-        BUDGET.dialogVisibleHosted,
-    );
 });
 
 /** Clicks on Next a week view shows. */
 const NEXTS = 6;
 
-test("Next in a week paints the next week within 50 ms", async ({ page }) => {
+test("Next in a week paints the next week", async ({ page }) => {
     await page.addInitScript(probe);
     const cdp = await page.context().newCDPSession(page);
     const all: number[] = [];
@@ -423,7 +388,4 @@ test("Next in a week paints the next week within 50 ms", async ({ page }) => {
     }
     const painted = Math.round(median(all) * 10) / 10;
     record({ weekNext: painted });
-    expect(painted, "the next week painted").toBeLessThanOrEqual(
-        BUDGET.weekNext,
-    );
 });

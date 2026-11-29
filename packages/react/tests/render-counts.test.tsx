@@ -1,4 +1,4 @@
-// Render-count budgets (Issue #25): the drag-and-resize example's week, its children functions
+// Render-count tests (Issue #25): the drag-and-resize example's week, its children functions
 // stable (module functions), counts the components React renders and the parts' attribute reads
 // for 30 preview changes and for the drop. A preview change re-renders the previews, not the cells,
 // and the store skips the reads of the parts it cannot change (`affects`); the drop renders the

@@ -60,6 +60,14 @@ complete in its three frameworks (Epic #16).
    the behaviour described and tested.
 10. **Every rule a reviewer would otherwise remember is a test** (guard tests, schema/type
     equality, layout check, CI workflow guard, bundle guard).
+11. **Light and fast is a habit, not a number** (`../guidelines/architecture/size-and-performance.md`):
+    no duplication, no heavy logic where simple logic works, zero runtime dependencies in the
+    core, everything tree-shakeable, work proportional to the change. There are **no size or
+    timing budgets, targets or gates**: nothing fails, stops or blocks a change because of a
+    package's size or a measured time, and an agent never asks to raise one. `pnpm size` and
+    `pnpm bench` (and the perf spec's timings) are reports. The deterministic work-count tests
+    (renders, attribute reads, `Intl` constructions) and the features' bundle guard stay: they
+    guard behaviour (decided 2026-11-29, Epic #30).
 
 ## Decisions (D1–D23)
 
@@ -653,9 +661,10 @@ drag and ranges; RFC 5545 for recurrence; FullCalendar's documented default for 
   counts `baseAttributes` calls and new records: none on a preview move, the cells entered or
   left on a selection move and a focus move. `pnpm bench` (Vitest 5's `bench` fixture,
   `packages/core/bench/core.bench.ts`, the `core (TZ=UTC) (bench)` project; CI's Checks job runs
-  it) holds median budgets about twice a developer machine's: `model.get("time-grid")` and
-  `model.get("day-grid")` from a new state 0.2 ms, a 30-move drag in a busy week with an adapter
-  reading every part after each change 25 ms, a drop 12 ms.
+  it) prints the medians of `model.get("time-grid")` and `model.get("day-grid")` from a new state,
+  a 30-move drag in a busy week with an adapter reading every part after each change, and a drop
+  (measured: 0.06, 0.09, 11 and 6 ms). Its median budgets (about twice a developer machine's) are
+  **superseded on 2026-11-29** (Epic #30, rule 11): `pnpm bench` is a report.
 - **Issue #25, adapters re-render only what a change touches (Epic #27).** Each adapter keeps one
   subscription per root and reads a part again only for the changes `engine.adapter.affects` names
   for it (no adapter decides scopes itself): React's store (`utils/calendar-store.ts`) keeps the
@@ -704,7 +713,10 @@ drag and ranges; RFC 5545 for recurrence; FullCalendar's documented default for 
   paused) until the frame has its promoted size (the frame's `resize` to the armed viewport, or
   `promoted`, whichever comes first; 300 ms without either: in place). The examples know nothing
   of it. Proposed for `../ui`'s reference in the PR notes.
-- **Issue #26, the perf spec.** `examples/shared/e2e/perf.spec.ts` runs in its own Playwright
+- **Issue #26, the perf spec.** (Its timing budgets are **superseded on 2026-11-29**, Epic #30,
+  rule 11: the spec prints and annotates its medians and asserts only behaviour: the drop and the
+  dialog shown, the promoted frame's width, the weeks Next reached. The thresholds below are the
+  history.) `examples/shared/e2e/perf.spec.ts` runs in its own Playwright
   project (`perf`, Chromium, `dependencies: ["chromium", "mobile"]`, serial: alone once every
   other spec is done; `--project perf --no-deps` runs it alone). The CPU slowed 4x through CDP
   (`Emulation.setCPUThrottlingRate`, after the page is idle); a drag is 30 moves 16 ms apart
@@ -738,15 +750,15 @@ drag and ranges; RFC 5545 for recurrence; FullCalendar's documented default for 
   `useSlotPart`'s props without copies. No layout read, scroll reset or style recalculation was
   on the path (26 elements restyled after the fix). An app's own state in a cell's component now
   stays with its position (the performance guide says how to key it by date). After: 34–43 ms
-  (React), 42–48 ms (Vue, the closest to its budget: about 40% of a click is Vue's per-slot
+  (React), 42–48 ms (Vue, the slowest: about 40% of a click is Vue's per-slot
   component update, 336 `Calendar.Slot`s, and its `flushPreFlushCbs` scan per child update),
   35–42 ms (Angular). `tests/next-range.test.*` per adapter: the same elements with their new
   dates, one tab stop, the keyboard and a press on the reused cells. `pnpm bench`: a week's Next
-  with the range registered and read, budget 12 ms (6 measured). The perf spec's
+  with the range registered and read (6 ms measured; its 12 ms budget superseded on 2026-11-29). The perf spec's
   "Next in a week" test times six clicks per run with the browser's own `performance.now`,
   `requestAnimationFrame` and `setTimeout`, kept by the probe before the fixed clock replaces
   them (the fixed clock runs frame callbacks on a 16 ms grid and makes `Date.now` a script);
-  budget 50 ms, 100 ms in CI. Reusing the focused cell's element means PageDown in a time grid
+  (its 50 ms budget, 100 ms in CI, superseded on 2026-11-29). Reusing the focused cell's element means PageDown in a time grid
   moves no DOM focus (the same element, a new date): no `focus` event for a screen reader; the
   next decision announces it.
 - **Epic #27, a range a key showed is announced (D12, D13, D19).** The date picker's way: a key
@@ -867,14 +879,14 @@ drag and ranges; RFC 5545 for recurrence; FullCalendar's documented default for 
 | `pnpm check:fix` | Biome check with auto-fix |
 | `pnpm typecheck` | `pnpm -r typecheck` (TypeScript 7, no emit; `packages/vue`: `vue-tsc` on TypeScript 6.0.3, its `.vue` type fixtures included; `packages/angular`: `ngc` strict templates on TypeScript 6.0.3, its tests included; `examples/angular`: `ngc` strict templates on TypeScript 6.0.3, the adapter's sources included) |
 | `pnpm test` | Vitest projects: `core (TZ=UTC)` and `core (TZ=America/Sao_Paulo)` (the core's suite twice, host zone forced, same expectations; node, jsdom per file with a docblock), `react` (jsdom + Testing Library over a fake layout, `TZ=UTC`; a server render in node), `vue` (jsdom + `@vue/test-utils` over the same fake layout, templates compiled at runtime by Vue's full build; a server render in node), `playground` (its catalog and scenarios), `examples-shared` (metadata, themes, manifest, loaders), `examples-react` (copyable imports, styles, kit, themes), `angular` (jsdom + a zoneless TestBed with Analog's plugin over the same fake layout, `TZ=UTC`; a server render through `@angular/platform-server` in node), `examples-vue` (the same contract for the Vue examples, styles and kit equal to React's, the copied theme, the Vue kit in jsdom), `examples-angular` (the same contract for the Angular examples, styles equal to Vue's, kit and theme equal to React's, the Angular kit in a zoneless TestBed), `site` (the export's contract, the docs reference, frameworks, the dev proxy, and the repository's script tests) |
-| `pnpm bench` | the core's bench budgets (`packages/core/bench/`, Vitest's `bench` fixture, the `core (TZ=UTC) (bench)` project): fails when a median passes its budget (Issue #24) |
+| `pnpm bench` | the core's benches (`packages/core/bench/`, Vitest's `bench` fixture, the `core (TZ=UTC) (bench)` project): prints each median, a report that never fails for a time (Issue #24, Epic #30) |
 | `pnpm build` | `pnpm -r build` (tsdown), then `scripts/check-dts.ts` (no `any` in the built declarations) and `scripts/check-features.ts` (the bundle guard) |
 | `pnpm size` | the bundle size of every entry point (raw, gzip, min + gzip): a report, after `pnpm build` |
 | `pnpm check:package` | builds the packages, packs them with pnpm, checks the packed `exports` are the repo's without the source condition (only `types`/`import`/`default`, targets in `dist`), runs `publint --strict` and `attw --profile esm-only` on the tarballs, fails on a package neither the core nor in `ADAPTERS`, and runs each adapter's pin check and smoke app (`scripts/check-package.ts`) |
 | `pnpm changeset` | adds a changeset: every PR that changes what a package ships (`changedFilePatterns` in `.changeset/config.json`) carries one; every package is in one `fixed` group (`@fragiola/*`) |
 | `pnpm release:version` | `changeset version`: only a release workflow runs it (none yet: releasing comes after the user validates the library) |
 | `pnpm dev` | the playground (`apps/playground`, port 5173, `PLAYGROUND_PORT`): the examples, the scenarios with the Inspector, the fixtures |
-| `pnpm e2e` | the Playwright suites, one after the other: the playground's (`apps/playground/e2e`, against `pnpm dev`) and each examples app's (`examples/shared/e2e`, against a production build of the embed under `/calendar/embed/<framework>/`, built against the packages' `dist`: run `pnpm build` first; each ends with its throttled perf budgets, `perf.spec.ts`, alone) |
+| `pnpm e2e` | the Playwright suites, one after the other: the playground's (`apps/playground/e2e`, against `pnpm dev`) and each examples app's (`examples/shared/e2e`, against a production build of the embed under `/calendar/embed/<framework>/`, built against the packages' `dist`: run `pnpm build` first; each ends with its throttled perf measures, `perf.spec.ts`, alone: a report of timings, its assertions behaviour only) |
 | `pnpm --filter examples-react dev` | the embed alone (port 5192, `PORT`; `?id=<slug>&theme=<name>`) |
 | `pnpm --filter examples-react vendor` | re-vendors Fragiola UI (`FRAGIOLA_REGISTRY`) |
 | `pnpm --filter examples-vue dev` | the Vue embed alone (port 5192, `PORT`; `?id=<slug>&theme=<name>`) |
@@ -1019,8 +1031,8 @@ Every change keeps the packages small, simple and fast. Before writing code:
   happen, no wrapper with a single caller unless its name says something the code does not.
 - **Hot paths allocate nothing they do not need**: the pointer move handler, the drag preview, the
   layout of unchanged weeks (D11: identity of unchanged parts).
-- **Size is watched.** `pnpm size` (CI prints it) reports each entry point; a PR says when one
-  grows noticeably, and why.
+- **Size is a report, never a limit** (rule 11). `pnpm size` (CI prints it) reports each entry
+  point; when a change adds weight, the question is only whether it is the simplest way to do it.
 - **Tests share their setup**, never a copy.
 
 ## The primitive contract (`@fragiola/calendar-react`)

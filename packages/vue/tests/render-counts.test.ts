@@ -1,4 +1,4 @@
-// Render-count budgets (Issue #25), as packages/react's: the drag-and-resize example's week, its
+// Render-count tests (Issue #25), as packages/react's: the drag-and-resize example's week, its
 // slots a template's (stable), counts the components Vue renders (mounts and updates) and the parts'
 // attribute reads for 30 preview changes and for the drop. A preview change re-renders the
 // previews, not the cells, and a part's computed reads again only when its revision moved (the

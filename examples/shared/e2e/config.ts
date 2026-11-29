@@ -23,7 +23,7 @@ const CI = Boolean(process.env.CI);
  * (`timezoneId`, the zone of the examples' DST week), the build and the server too (`TZ`), and
  * every spec opens an example on a fixed clock (helpers.ts, `fixClock`). Chromium runs every spec;
  * a phone's emulation runs the `*.touch.spec.ts` ones (a long press starts a drag); `perf.spec.ts`
- * (the timing budgets, on a throttled CPU) runs in Chromium after both, one test at a time.
+ * (timing measures on a throttled CPU, a report) runs in Chromium after both, one test at a time.
  */
 export function examplesE2eConfig(framework: Framework): PlaywrightTestConfig {
     // read by the specs (helpers.ts) in the runner and in every worker, which load this config too
@@ -59,7 +59,7 @@ export function examplesE2eConfig(framework: Framework): PlaywrightTestConfig {
                 use: { ...devices["Pixel 7"] },
                 testMatch: /\.touch\.spec\.ts$/,
             },
-            // the timing budgets (perf.spec.ts) run alone, once every other spec is done: no
+            // the timing measures (perf.spec.ts) run alone, once every other spec is done: no
             // other worker competes for the CPU they measure
             {
                 name: "perf",
