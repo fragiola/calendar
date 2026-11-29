@@ -21,7 +21,7 @@ the core**.
 | `packages/react` | `@fragiola/calendar-react` | the `Calendar.*` primitives and hooks over the core, every feature's entry mirrored with its parts, and the core re-exported (Issue #7) | the core (`workspace:*`, published as the exact version); peer `react`, `react-dom` (^19) |
 | `packages/vue` | `@fragiola/calendar-vue` | the same `Calendar.*` primitives and composables in Vue idioms, every feature's entry mirrored, `typedCalendar<T, F>()`, and the core re-exported (Issue #11) | the core (`workspace:*`, published as the exact version); peer `vue` (^3.5) |
 | `packages/angular` | `@fragiola/calendar-angular` | the same primitives as standalone Angular directives and injection functions, zoneless, every feature's entry point (ng-packagr secondary entries, an `internal` one shared), and the core re-exported (Issue #14) | the core (`workspace:*`, published as the exact version); peer `@angular/core` (^22) |
-| `site` | `site`, private | the site export (fragiola.com/calendar, contract v1.8): `project.json`, `examples.json`, `export.ts`, `contract.ts`, `dev.ts`, `dev-proxy.ts`, `sources.ts`, the docs (`site/docs`), and the repository's script tests (Issue #9) | |
+| `site` | `site`, private | the site export (fragiola.com/calendar, contract v1.9): `project.json`, `examples.json`, `export.ts`, `contract.ts`, `dev.ts`, `dev-proxy.ts`, `sources.ts`, the docs (`site/docs`), and the repository's script tests (Issue #9) | |
 
 `packages/core`, `packages/react`, `packages/vue`, `packages/angular`, `apps/playground`,
 `examples/shared`, `examples/react`, `examples/vue`, `examples/angular` and `site` exist: v1 is
@@ -574,7 +574,7 @@ drag and ranges; RFC 5545 for recurrence; FullCalendar's documented default for 
   performance pages say it.
 
 - **Issue #9, the site export.** `site/` follows Primitives' (itself Tree's and Dockable's):
-  `contract.ts` (`CONTRACT_VERSION` `"1.8"` since Issue #21, checked against `www`'s since Epic #13), `export.ts`, `dev.ts` (defaults `--base /calendar`,
+  `contract.ts` (`CONTRACT_VERSION` `"1.9"` since Issue #32, checked against `www`'s since Epic #13), `export.ts`, `dev.ts` (defaults `--base /calendar`,
   `--port 5192`, `DEV_PORT`), `dev-proxy.ts`, `sources.ts`; `site/examples.json` names the levels
   (`basics`, `interaction`, `data`, `apps`: the shared categories, checked equal) and the five themes
   in switcher order, whose titles, swatches and CSS come from `examples/shared`. `project.json`:
@@ -620,13 +620,17 @@ drag and ranges; RFC 5545 for recurrence; FullCalendar's documented default for 
   where no `www` is checked out (CI) the pinned `CONTRACT_VERSION` is used. `site:dev` refuses a
   `--port` that is not an integer from 1 to 65535 (`parsePort`) and exits 1 when a dev server is
   ended by a signal (`exitCodeOf`).
-- **Issue #21, fragiola.com.** The export implements contract v1.8: `project.json` `bases` is
+- **Issue #21, fragiola.com.** The export implemented contract v1.8 (v1.9 since Issue #32): `project.json` `bases` is
   optional and checked when declared (2–8, valid unique names, a title each, exactly one
   default; in an export, each non-default base's `embed/<framework>/<base>/` built for its base
   with the same example ids, and `r/<base>/` with the same items); the calendar is on one base
   and declares none. CI gains `push: branches: [main]` for the `Trigger www build` job only
   (Flow's shape: a `project-updated` `repository_dispatch` to `fragiola/www` with the
   `WWW_DISPATCH_TOKEN` secret, the step skipped without it); every other job skips a push.
+- **Issue #32, contract v1.9 (Epic #33).** `CONTRACT_VERSION` is `"1.9"`, `../www/CONTRACT.md`'s
+  current version (the export refused to run beside it at `"1.8"`). v1.9 adds the optional
+  `project.json` `blocks` (a Blocks page) and a manifest example's `block`; the calendar uses
+  neither, so a `/blocks` link is refused like `/create` ("no page", tested).
 - **Issue #24, core performance (Epic #27).** Caching rules: no `Intl` object is built on a hot
   path. Only five modules build one, each keeping what it builds
   (`tests/perf/intl-constructions.test.ts` lists them and fails on a new one): `locale/date-time-format.ts`
@@ -891,7 +895,7 @@ drag and ranges; RFC 5545 for recurrence; FullCalendar's documented default for 
 | `pnpm --filter examples-react vendor` | re-vendors Fragiola UI (`FRAGIOLA_REGISTRY`) |
 | `pnpm --filter examples-vue dev` | the Vue embed alone (port 5192, `PORT`; `?id=<slug>&theme=<name>`) |
 | `pnpm --filter examples-angular dev` | the Angular embed alone (port 5192, `PORT`; `?id=<slug>&theme=<name>`) |
-| `pnpm site:export --base /calendar --out <dir>` | builds the packages and every framework's embed of `project.json` (`<base>/embed/<framework>/`: React, Vue, Angular), writes `project.json`, `docs/`, `examples.json` and the manifest, then validates the output against `../www/CONTRACT.md` v1.8 (`site/contract.ts`) and exits non-zero on any problem; it only deletes `--out` when it holds a previous export |
+| `pnpm site:export --base /calendar --out <dir>` | builds the packages and every framework's embed of `project.json` (`<base>/embed/<framework>/`: React, Vue, Angular), writes `project.json`, `docs/`, `examples.json` and the manifest, then validates the output against `../www/CONTRACT.md` v1.9 (`site/contract.ts`) and exits non-zero on any problem; it only deletes `--out` when it holds a previous export |
 | `pnpm site:dev [--base /calendar] [--port 5192]` | every framework's embed dev server (hot reload, the packages' sources) behind one Node proxy (`site/dev-proxy.ts`) on port 5192, which `www` in dev proxies under `/calendar/embed/**`; each embed serves its `manifest.json` |
 
 ## CI
