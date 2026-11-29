@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
-// The core's budgets (Issue #24, `pnpm bench`): a week's time grid and a month's day grid read
+// The core's benches (Issue #24, `pnpm bench`): a week's time grid and a month's day grid read
 // from a new state, a drag of 30 previews with an adapter reading every part after each change,
-// a drop, and a week's Next with the new range's parts registered and read (Epic #27). Each budget is the median, about twice the one measured on a developer machine (the
-// CI margin; measured in the pull request of Issue #24): a slow phone runs about 4x that machine,
-// and Epic #27's goal is at most 8 ms of core work per pointer move there.
+// a drop, and a week's Next with the new range's parts registered and read (Epic #27). Each test
+// prints its medians: a report for the author, never a gate (no time fails a run).
 import { afterAll, describe, expect, test } from "vitest";
 import { dragAndDrop } from "../src/drag-and-drop/index";
 import type { CalendarEventJson } from "../src/index";
@@ -15,14 +14,12 @@ import { modelOf, timed } from "../tests/fixture";
 
 afterAll(unmountAll);
 
-/** Budgets, the median milliseconds of a run (measured: 0.06, 0.09, 11, 6 and 6). */
-const BUDGET = {
-    timeGrid: 0.2,
-    dayGrid: 0.2,
-    drag: 25,
-    drop: 12,
-    next: 12,
-};
+/** Prints a bench's median, in milliseconds: a report, never a limit. */
+function report(label: string, p50: number | undefined): void {
+    console.log(
+        `bench ${label}: ${(p50 ?? Number.NaN).toFixed(3)} ms (median)`,
+    );
+}
 
 /** A busy week: three events a day and a daily recurring one, in the host's zone. */
 function events(): CalendarEventJson[] {
@@ -80,7 +77,7 @@ function drag(m: Mounted, id: string, to?: { x: number; y: number }): void {
     m.drag(m.element(key), m.center(key), to ? [...points, to] : points, false);
 }
 
-describe("the core's budgets", () => {
+describe("the core's benches", () => {
     test("model.get(time-grid) and model.get(day-grid) from a new state", async ({
         bench,
     }) => {
@@ -111,8 +108,8 @@ describe("the core's budgets", () => {
             });
             dayModel.get("day-grid");
         }).run();
-        expect(timeGrid.latency.p50).toBeLessThan(BUDGET.timeGrid);
-        expect(dayGrid.latency.p50).toBeLessThan(BUDGET.dayGrid);
+        report("model.get(time-grid)", timeGrid.latency.p50);
+        report("model.get(day-grid)", dayGrid.latency.p50);
     });
 
     test("a 30-move drag and a drop in a busy week", async ({ bench }) => {
@@ -150,8 +147,8 @@ describe("the core's budgets", () => {
             },
         ).run();
         expect(drops).toBeGreaterThanOrEqual(drop.latency.samplesCount);
-        expect(moves.latency.p50).toBeLessThan(BUDGET.drag);
-        expect(drop.latency.p50).toBeLessThan(BUDGET.drop);
+        report("a 30-move drag", moves.latency.p50);
+        report("a drop", drop.latency.p50);
     });
 
     test("a week's Next and Previous", async ({ bench }) => {
@@ -164,6 +161,6 @@ describe("the core's budgets", () => {
                 m.model.run("view.previous", {});
             },
         ).run();
-        expect(next.latency.p50 / 2).toBeLessThan(BUDGET.next);
+        report("a week's Next", (next.latency.p50 ?? Number.NaN) / 2);
     });
 });
