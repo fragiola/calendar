@@ -1,4 +1,4 @@
-// Render-count budgets (Issue #25), as packages/react's and packages/vue's: the drag-and-resize
+// Render-count tests (Issue #25), as packages/react's and packages/vue's: the drag-and-resize
 // example's week, counts the views Angular checks (a probe per template: a slot, a slot row, a
 // column, an event, a preview, a header), the parts' attribute reads and the engine's
 // `committed()` for 30 preview changes and for the drop. A preview change re-checks the previews,
