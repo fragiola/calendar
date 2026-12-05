@@ -1,6 +1,6 @@
 {
     "name": "@fragiola/calendar",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Headless, accessible event calendar: a typed model with a command bus, month, week, day and list views, time zones, recurring events, and pointer and keyboard gestures.",
     "keywords": [
         "calendar",
