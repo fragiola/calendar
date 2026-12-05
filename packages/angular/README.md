@@ -8,6 +8,10 @@ Each opt-in feature has an entry of its own (`@fragiola/calendar-angular/selecti
 `/drag-and-drop`, `/resize`, `/external-drop`, `/now-indicator`, `/constraints`, `/recurrence`,
 `/event-sources`). It ships no CSS and no text: you render and style every part.
 
-Not released yet: the package is in development (`0.0.0`).
+```sh
+pnpm add @fragiola/calendar-angular
+```
+
+Documentation: **<https://fragiola.com/calendar>**. ESM only.
 
 MIT licence.

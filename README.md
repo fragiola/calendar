@@ -7,19 +7,15 @@ React, Vue and Angular render them as composable primitives with no CSS. Schedul
 (selecting a range, moving and resizing events by pointer and keyboard) run through the same
 command bus, so an app, a back-end or an AI can drive the calendar.
 
-## Status
-
-In development, not published. The repository holds the workspace, its checks and CI, and the
-core package `@fragiola/calendar` (`packages/core`); the date and time-zone engine, the model, the
-views, the features and the engine follow, then the React, Vue and Angular adapters, the examples
-and the docs on fragiola.com/calendar.
+Documentation, guides and live examples: **<https://fragiola.com/calendar>**. Releases go to npm
+through Changesets and npm trusted publishing ([`docs/releasing.md`](docs/releasing.md)).
 
 ## Packages
 
 | package | what it is |
 | --- | --- |
 | `@fragiola/calendar` | the framework-free core: the document and its JSON Schemas, dates and time zones (`Intl` only, zero runtime dependencies), the model and its commands, the views and their layout, the opt-in features (`/selection`, `/drag-and-drop`, `/resize`, `/recurrence`, `/now-indicator`, `/constraints`, `/external-drop`, `/event-sources`) and the engine |
-| `@fragiola/calendar-react`, `-vue`, `-angular` | the `Calendar.*` primitives for each framework, with the core re-exported (later) |
+| `@fragiola/calendar-react`, `-vue`, `-angular` | the `Calendar.*` primitives for each framework, with the core re-exported |
 
 ## Development
 

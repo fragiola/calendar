@@ -888,7 +888,7 @@ drag and ranges; RFC 5545 for recurrence; FullCalendar's documented default for 
 | `pnpm size` | the bundle size of every entry point (raw, gzip, min + gzip): a report, after `pnpm build` |
 | `pnpm check:package` | builds the packages, packs them with pnpm, checks the packed `exports` are the repo's without the source condition (only `types`/`import`/`default`, targets in `dist`), runs `publint --strict` and `attw --profile esm-only` on the tarballs, fails on a package neither the core nor in `ADAPTERS`, and runs each adapter's pin check and smoke app (`scripts/check-package.ts`) |
 | `pnpm changeset` | adds a changeset: every PR that changes what a package ships (`changedFilePatterns` in `.changeset/config.json`) carries one; every package is in one `fixed` group (`@fragiola/*`) |
-| `pnpm release:version` | `changeset version`: only a release workflow runs it (none yet: releasing comes after the user validates the library) |
+| `pnpm release:version` | `changeset version`: only the release workflow runs it (`.github/workflows/release.yml`). Releasing: `docs/releasing.md` |
 | `pnpm dev` | the playground (`apps/playground`, port 5173, `PLAYGROUND_PORT`): the examples, the scenarios with the Inspector, the fixtures |
 | `pnpm e2e` | the Playwright suites, one after the other: the playground's (`apps/playground/e2e`, against `pnpm dev`) and each examples app's (`examples/shared/e2e`, against a production build of the embed under `/calendar/embed/<framework>/`, built against the packages' `dist`: run `pnpm build` first; each ends with its throttled perf measures, `perf.spec.ts`, alone: a report of timings, its assertions behaviour only) |
 | `pnpm --filter examples-react dev` | the embed alone (port 5192, `PORT`; `?id=<slug>&theme=<name>`) |
@@ -922,6 +922,16 @@ with a `playwright.config.ts`) run in `mcr.microsoft.com/playwright:v<version>-n
 "$RUNNER_TEMP/site-export"` (self-validated); `ci-workflow.test.ts` checks it, the trigger job and that every other
 job skips a push.
 
+## Releasing
+
+**Releasing is a merge.** Changesets versions the four packages together (one `fixed` group) and
+`.github/workflows/release.yml` publishes them over npm trusted publishing (OIDC, provenance, no
+token) when the Version Packages PR is merged. A PR that changes what a package ships
+(`changedFilePatterns` in `.changeset/config.json`) adds a changeset (`pnpm changeset`); while
+`0.x`, a break is a `minor`, anything else a `patch`. Never run `npm`, `pnpm` or `changeset`
+publish by hand: the stubs and `npm trust` of the first release are the maintainer's steps
+(`docs/releasing.md`, which also covers adding a package and a failed publish).
+
 ## Repository layout
 
 ```
@@ -944,8 +954,9 @@ site/               site                 export.ts, contract.ts, dev.ts, dev-pro
                                          selection, CI workflow, bundle guard, package check)
 scripts/                                 check-layout, check-dts, check-features, check-package, e2e-suites,
                                          source-condition, exported-names, built-files, size-report
-docs/                                    survey.md (the references' behaviour notes), reports
-.changeset/                              config.json and the pending changesets
+docs/                                    survey.md (the references' behaviour notes), reports; releasing.md
+                                         (the release runbook)
+.changeset/                              config.json and the pending changesets (one `fixed` group)
 apps/playground/     playground           the dev shell: src/ (shell, inspector, scenarios/<area>/, fixture/),
                                          fixtures/<name>/ (Playwright's pages), e2e/, tests/
 examples/shared/    examples-shared      src/meta/<slug>.ts, src/themes/, src/embed/messages.ts, scripts/
@@ -961,6 +972,8 @@ examples/vue/       examples-vue         src/examples/<slug>/ (index.vue, siblin
                                          src/lib/cn.ts (copied), src/embed/ (main, overlay promotion), tests/
 .github/workflows/ci.yml                 Checks, Package, Changesets, Changes, E2E (playground, examples),
                                          Site export
+.github/workflows/release.yml            Version Packages PR, then pack, check --tarballs and publish over
+                                         OIDC from the `npm` environment
 ```
 
 ## Provenance

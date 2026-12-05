@@ -7,6 +7,10 @@ and its commands, the views and their layout, and the engine that binds one cale
 the DOM. It ships no CSS, no text and no framework code: the React, Vue and Angular adapters
 render it.
 
-Not released yet: the package is in development (`0.0.0`).
+```sh
+pnpm add @fragiola/calendar
+```
+
+Documentation: **<https://fragiola.com/calendar>**. ESM only.
 
 MIT licence.
