@@ -1,6 +1,6 @@
 {
     "name": "@fragiola/calendar-react",
-    "version": "0.0.0",
+    "version": "0.1.0",
     "description": "Composable, headless React primitives and hooks for @fragiola/calendar: an accessible event calendar (month, week, day and list views) you assemble and style yourself.",
     "keywords": [
         "react",
