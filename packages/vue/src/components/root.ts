@@ -269,9 +269,13 @@ function warnOnce(): (message: string) => void {
     };
 }
 
-/** The model the root creates from its props. */
+/**
+ * The model the root creates from its props; `refused` receives the reason of each controlled
+ * `view` / `date` the model refused (the first `sync` warns them).
+ */
 function createOwnModel(
     props: RootCalendarProps,
+    refused: string[],
 ): CalendarModel<AnyTypes, CalendarFeatures> {
     const model = createCalendarModel<AnyTypes, CalendarFeatures>(
         {
@@ -288,13 +292,21 @@ function createOwnModel(
     );
     const type = props.view ?? props.defaultView;
     if (type !== undefined) {
-        model.run(
+        const result = model.run(
             "view.set",
             props.days === undefined ? { type } : { type, days: props.days },
         );
+        if (!result.ok && props.view !== undefined) {
+            refused.push(result.error.message);
+        }
     }
     const date = props.date ?? props.defaultDate;
-    if (date !== undefined) model.run("view.go-to", { date: toRaw(date) });
+    if (date !== undefined) {
+        const result = model.run("view.go-to", { date: toRaw(date) });
+        if (!result.ok && props.date !== undefined) {
+            refused.push(result.error.message);
+        }
+    }
     return model;
 }
 
@@ -339,7 +351,11 @@ const RootCalendar = definePrimitive<
     "RootCalendar",
     ROOT_PROPS,
     (props, { attrs, slots, emit }) => {
-        const own = props.model ? null : createOwnModel(props);
+        // the controlled values the model refused when it was created, until they are warned
+        const refusedAtCreation: string[] = [];
+        const own = props.model
+            ? null
+            : createOwnModel(props, refusedAtCreation);
         const typed = (props.model ?? own) as CalendarModel<
             AnyTypes,
             CalendarFeatures
@@ -532,7 +548,7 @@ const RootCalendar = definePrimitive<
             const { settings, view, days } = props;
             const date = toRaw(props.date);
             const options = { meta: CONTROLLED };
-            const refused: string[] = [];
+            const refused = refusedAtCreation.splice(0);
             const apply = (result: {
                 ok: boolean;
                 error?: { message: string };

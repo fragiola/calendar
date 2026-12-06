@@ -195,6 +195,62 @@ describe("two-way bindings", () => {
         ).toHaveLength(1);
         warn.mockRestore();
     });
+
+    it("warns once when the root is created with a view or a date its model refuses", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const settings = {
+            ...SETTINGS,
+            validRange: { start: "2026-11-01", end: "2026-12-01" },
+        };
+        const ref = createCalendarRef();
+        @Component({
+            imports: [CALENDAR],
+            template: `
+                <div
+                    calendarRoot
+                    [calendarRef]="ref"
+                    view="days"
+                    date="2030-01-01"
+                    [settings]="settings"
+                    [now]="now"
+                ></div>
+            `,
+        })
+        class Refused {
+            readonly ref = ref;
+            readonly settings = settings;
+            readonly now = () => NOW;
+        }
+        await render(Refused);
+        await flush();
+        const warnings = warn.mock.calls.filter(([message]) =>
+            String(message).includes("a controlled input was not applied"),
+        );
+        expect(warnings).toHaveLength(1);
+        // both refusals, in one warning: the view (no `days`) and the date (outside `validRange`)
+        expect(String(warnings[0]?.[0]).split("\n")).toHaveLength(3);
+        expect(ref.current?.model.state.view).toMatchObject({
+            type: "month",
+            anchorDate: "2026-11-26",
+        });
+        warn.mockClear();
+        // a default the model refuses, and accepted values, warn nothing
+        @Component({
+            imports: [CALENDAR],
+            template: `
+                <div calendarRoot defaultDate="2030-01-01" [settings]="settings" [now]="now"></div>
+                <div calendarRoot view="week" date="2026-11-10" [settings]="settings" [now]="now"></div>
+            `,
+        })
+        class Accepted {
+            readonly settings = settings;
+            readonly now = () => NOW;
+        }
+        await render(Accepted);
+        await flush();
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
 });
 
 describe("a given model with controlled inputs", () => {

@@ -163,6 +163,62 @@ describe("controlled events", () => {
         expect(ref.current?.model.state.events[0]?.start).toBe("2026-11-26");
         warn.mockRestore();
     });
+
+    it("warn once when the root is created with a view or a date its model refuses", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const ref = createCalendarRef();
+        const root = (
+            <Calendar.Root
+                calendarRef={ref}
+                view="days"
+                date="2030-01-01"
+                defaultEvents={[]}
+                settings={{
+                    ...SETTINGS,
+                    validRange: { start: "2026-11-01", end: "2026-12-01" },
+                }}
+                now={() => NOW}
+            />
+        );
+        const { rerender } = render(root);
+        rerender(root);
+        const warnings = warn.mock.calls.filter(([message]) =>
+            String(message).includes("a controlled prop was not applied"),
+        );
+        expect(warnings).toHaveLength(1);
+        // both refusals, in one warning: the view (no `days`) and the date (outside `validRange`)
+        expect(String(warnings[0]?.[0]).split("\n")).toHaveLength(3);
+        expect(ref.current?.model.state.view).toMatchObject({
+            type: "month",
+            anchorDate: "2026-11-26",
+        });
+        warn.mockRestore();
+    });
+
+    it("warn nothing for a default the model refuses, nor for accepted values", () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const settings = {
+            ...SETTINGS,
+            validRange: { start: "2026-11-01", end: "2026-12-01" },
+        };
+        render(
+            <Calendar.Root
+                defaultDate="2030-01-01"
+                settings={settings}
+                now={() => NOW}
+            />,
+        );
+        render(
+            <Calendar.Root
+                view="week"
+                date="2026-11-10"
+                settings={settings}
+                now={() => NOW}
+            />,
+        );
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
 });
 
 /** A root whose view and date are controlled. */

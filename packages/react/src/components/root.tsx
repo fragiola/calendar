@@ -196,9 +196,13 @@ function useWarnOnce() {
     );
 }
 
-/** The model the root creates from its props. */
+/**
+ * The model the root creates from its props; `refused` receives the reason of each controlled
+ * `view` / `date` the model refused (the first layout effect warns them).
+ */
 function createOwnModel<T extends CalendarTypes, F extends CalendarFeatures>(
     props: RootBaseProps<T, F>,
+    refused: string[],
 ): CalendarModel<T, F> {
     const model = createCalendarModel<T, F>(
         {
@@ -215,13 +219,21 @@ function createOwnModel<T extends CalendarTypes, F extends CalendarFeatures>(
     );
     const type = props.view ?? props.defaultView;
     if (type !== undefined) {
-        model.run(
+        const result = model.run(
             "view.set",
             props.days === undefined ? { type } : { type, days: props.days },
         );
+        if (!result.ok && props.view !== undefined) {
+            refused.push(result.error.message);
+        }
     }
     const date = props.date ?? props.defaultDate;
-    if (date !== undefined) model.run("view.go-to", { date });
+    if (date !== undefined) {
+        const result = model.run("view.go-to", { date });
+        if (!result.ok && props.date !== undefined) {
+            refused.push(result.error.message);
+        }
+    }
     return model;
 }
 
@@ -264,8 +276,11 @@ export function Root<
     } = props;
     // created the first time the root has no model prop, even after mount (a dropped `model`)
     const ownModel = React.useRef<CalendarModel<T, F> | null>(null);
+    // the controlled values the model refused when it was created, until they are warned
+    const refusedAtCreation = React.useRef<string[]>([]);
     if (!modelProp && ownModel.current === null) {
-        ownModel.current = createOwnModel(props);
+        refusedAtCreation.current = [];
+        ownModel.current = createOwnModel(props, refusedAtCreation.current);
     }
     const typed = (modelProp ?? ownModel.current) as CalendarModel<T, F>;
     // the parts below work on the erased registry; the typed surface is their props
@@ -405,7 +420,7 @@ export function Root<
         };
         sent.current = next;
         const options = { meta: CONTROLLED };
-        const refused: string[] = [];
+        const refused = refusedAtCreation.current.splice(0);
         const apply = (result: {
             ok: boolean;
             error?: { message: string };

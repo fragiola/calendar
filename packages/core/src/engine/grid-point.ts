@@ -49,8 +49,3 @@ export function cellKey(cell: CellPosition): string {
         ? `day ${cell.date}`
         : `slot ${cell.date} ${cell.time}`;
 }
-
-/** Whether two cells are the same. */
-export function sameCell(a: CellPosition, b: CellPosition): boolean {
-    return cellKey(a) === cellKey(b);
-}
