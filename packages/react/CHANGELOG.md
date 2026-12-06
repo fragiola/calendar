@@ -1,5 +1,13 @@
 # @fragiola/calendar-react
 
+## 0.1.1
+
+### Patch Changes
+
+- [#40](https://github.com/fragiola/calendar/pull/40) [`4c4291e`](https://github.com/fragiola/calendar/commit/4c4291e541c0d74676d11a200d955bf3eb424ccf) Thanks [@maurodesouza](https://github.com/maurodesouza)! - A controlled `view` or `date` the model refuses when the root creates it (a date outside `validRange`, a `days` view without `days`) now warns once that it was not applied, as the same value already did after the mount. The model's value stays, as before.
+- Updated dependencies [[`801d265`](https://github.com/fragiola/calendar/commit/801d2654ae5ae565f07fee08f119f5036b372070)]:
+  - @fragiola/calendar@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
