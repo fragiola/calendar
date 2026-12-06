@@ -1,5 +1,11 @@
 # @fragiola/calendar
 
+## 0.1.1
+
+### Patch Changes
+
+- [#40](https://github.com/fragiola/calendar/pull/40) [`801d265`](https://github.com/fragiola/calendar/commit/801d2654ae5ae565f07fee08f119f5036b372070) Thanks [@maurodesouza](https://github.com/maurodesouza)! - A scope `all` or `following` edit started from an occurrence that its own change (scope `this`) had turned all-day or timed, unlike its series, is now refused with "a series stays all-day or timed: change this occurrence alone". It used to answer `ok` and leave a series with no occurrences, in a document that no longer loaded.
+
 ## 0.1.0
 
 ### Minor Changes

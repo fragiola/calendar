@@ -1,6 +1,6 @@
 {
     "name": "@fragiola/calendar-vue",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Composable, headless Vue 3 primitives and composables for @fragiola/calendar: an accessible event calendar (month, week, day and list views) you assemble and style yourself.",
     "keywords": [
         "vue",

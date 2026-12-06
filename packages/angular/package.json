@@ -1,6 +1,6 @@
 {
     "name": "@fragiola/calendar-angular",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Composable, headless Angular directives and injection functions for @fragiola/calendar: an accessible event calendar (month, week, day and list views) you assemble and style yourself.",
     "keywords": [
         "angular",
