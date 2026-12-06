@@ -89,21 +89,6 @@ export type SpanPrimitiveProps<State> = PrimitiveProps<State> &
         "className" | "style" | "children"
     >;
 
-/** `data-*` attributes from a record: `true` → present (empty), `false`/`undefined` → absent. */
-export function dataAttributes(
-    record: Record<string, string | number | boolean | undefined>,
-) {
-    const attributes: Record<string, string> = {};
-    for (const [key, value] of Object.entries(record)) {
-        if (value === true) {
-            attributes[`data-${key}`] = "";
-        } else if (value !== false && value !== undefined) {
-            attributes[`data-${key}`] = String(value);
-        }
-    }
-    return attributes;
-}
-
 type AnyProps = Record<string, unknown>;
 
 /** What stands for any callback ref in the merged ref's identity (see `useRenderElement`). */

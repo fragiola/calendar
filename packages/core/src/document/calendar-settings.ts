@@ -62,18 +62,3 @@ export const DEFAULT_SETTINGS: CalendarSettings = Object.freeze({
     fixedWeekCount: true,
     editable: true,
 });
-
-/** The settings that may be absent (their default is another value, or none). */
-export const OPTIONAL_SETTINGS = [
-    "firstDayOfWeek",
-    "snapDuration",
-    "validRange",
-    "startEditable",
-    "durationEditable",
-    "deletable",
-    "businessHours",
-    "eventConstraint",
-    "selectConstraint",
-    "overlap",
-    "eventSources",
-] as const;
