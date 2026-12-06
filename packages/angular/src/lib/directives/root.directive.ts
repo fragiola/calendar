@@ -223,6 +223,8 @@ export class CalendarRootDirective<
     private own: CalendarModel<T, F> | undefined;
     /** what the controlled inputs were last sent as (a model the root creates starts at them) */
     private sent: Sent | undefined;
+    /** the controlled values the model refused when it was created, until they are warned */
+    private readonly refusedAtCreation: string[] = [];
 
     /** the root's model: its `calendarRoot` input, or the one it created from the other inputs */
     readonly model: Signal<CalendarModel<T, F>> = computed(() => {
@@ -450,13 +452,21 @@ export class CalendarRootDirective<
         const type = this.view() ?? this.defaultView();
         const days = this.days();
         if (type !== undefined) {
-            model.run(
+            const result = model.run(
                 "view.set",
                 days === undefined ? { type } : { type, days },
             );
+            if (!result.ok && this.view() !== undefined) {
+                this.refusedAtCreation.push(result.error.message);
+            }
         }
         const date = this.date() ?? this.defaultDate();
-        if (date !== undefined) model.run("view.go-to", { date });
+        if (date !== undefined) {
+            const result = model.run("view.go-to", { date });
+            if (!result.ok && this.date() !== undefined) {
+                this.refusedAtCreation.push(result.error.message);
+            }
+        }
         this.sent = sentOf(model, {
             events: this.events(),
             settings,
@@ -478,7 +488,7 @@ export class CalendarRootDirective<
         const next = sentOf(model, controlled);
         this.sent = next;
         const options = { meta: CONTROLLED };
-        const refused: string[] = [];
+        const refused = this.refusedAtCreation.splice(0);
         const apply = (result: {
             ok: boolean;
             error?: { message: string };

@@ -169,6 +169,51 @@ describe("v-model:events", () => {
         expect(calendar.value?.model.state.events[0]?.start).toBe("2026-11-26");
         warn.mockRestore();
     });
+
+    it("warns once when the root is created with a view or a date its model refuses", async () => {
+        const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+        const calendar = createCalendarRef();
+        const settings = {
+            ...SETTINGS,
+            validRange: { start: "2026-11-01", end: "2026-12-01" },
+        };
+        mount(() =>
+            h(Calendar.Root, {
+                calendarRef: calendar,
+                view: "days",
+                date: "2030-01-01",
+                settings,
+                now,
+            }),
+        );
+        await flush();
+        const warnings = warn.mock.calls.filter(([message]) =>
+            String(message).includes("a controlled prop was not applied"),
+        );
+        expect(warnings).toHaveLength(1);
+        // both refusals, in one warning: the view (no `days`) and the date (outside `validRange`)
+        expect(String(warnings[0]?.[0]).split("\n")).toHaveLength(3);
+        expect(calendar.value?.model.state.view).toMatchObject({
+            type: "month",
+            anchorDate: "2026-11-26",
+        });
+        warn.mockClear();
+        // a default the model refuses, and accepted values, warn nothing
+        mount(() =>
+            h(Calendar.Root, { defaultDate: "2030-01-01", settings, now }),
+        );
+        mount(() =>
+            h(Calendar.Root, {
+                view: "week",
+                date: "2026-11-10",
+                settings,
+                now,
+            }),
+        );
+        await flush();
+        expect(warn).not.toHaveBeenCalled();
+        warn.mockRestore();
+    });
 });
 
 describe("v-model:view and v-model:date", () => {
