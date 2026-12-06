@@ -418,6 +418,84 @@ describe('scope "all"', () => {
         ).toBe(true);
     });
 
+    it("refuses a series edit from an occurrence its override turned to the other kind", () => {
+        const allDay: CalendarEventJson = {
+            id: "w",
+            title: "Offsite",
+            start: "2026-01-05",
+            end: "2026-01-06",
+            allDay: true,
+            recurrence: { rule: "FREQ=DAILY;COUNT=3" },
+        };
+        const timed = weekly({
+            start: "2026-01-05T09:00:00-05:00",
+            end: "2026-01-05T10:00:00-05:00",
+            recurrence: { rule: "FREQ=DAILY;COUNT=3" },
+        });
+        const cases = [
+            {
+                event: allDay,
+                id: occurrence("2026-01-06"),
+                own: { start: "2026-01-06T10:00:00-05:00", allDay: false },
+                scopes: ["all", "following"] as const,
+            },
+            {
+                event: timed,
+                id: occurrence("2026-01-06T09:00:00-05:00"),
+                own: { start: "2026-01-06", allDay: true },
+                scopes: ["all", "following"] as const,
+            },
+        ];
+        for (const { event, id, own, scopes } of cases) {
+            for (const scope of scopes) {
+                const model = recurringModel([event]);
+                expect(
+                    model.run("event.move", {
+                        eventId: "w",
+                        occurrenceId: id,
+                        scope: "this",
+                        ...own,
+                    }).ok,
+                ).toBe(true);
+                const before = eventsOf(model);
+                const move = {
+                    eventId: "w",
+                    occurrenceId: id,
+                    scope,
+                    delta: { days: 1 },
+                };
+                expect(model.can("event.move", move)).toBe(false);
+                expect(model.run("event.move", move)).toMatchObject({
+                    ok: false,
+                    error: { code: "refused", path: "/allDay" },
+                });
+                // back to the series' kind is no way around it: the series cannot measure it
+                expect(
+                    model.run("event.move", {
+                        eventId: "w",
+                        occurrenceId: id,
+                        scope,
+                        start: event.start,
+                        allDay: event.allDay,
+                    }).ok,
+                ).toBe(false);
+                expect(eventsOf(model)).toEqual(before);
+                // the document still loads, and the occurrence still moves alone
+                expect(
+                    recurringModel(eventsOf(model)).get("calendar-json").events,
+                ).toEqual(before);
+                expect(
+                    model.run("event.move", {
+                        eventId: "w",
+                        occurrenceId: id,
+                        scope: "this",
+                        delta: { days: 1 },
+                    }).ok,
+                ).toBe(true);
+            }
+        }
+    });
+
     it("finds an override keyed in another offset, and never throws (a rename of the series)", () => {
         const model = recurringModel([
             weekly({

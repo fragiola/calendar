@@ -160,7 +160,9 @@ export function shiftSeries(
     from?: { readonly start: SeriesStart; readonly id: string },
 ): CalendarEvent | Failure {
     const { event, rule } = series;
-    if (next.allDay !== occurrence.allDay) {
+    // the occurrence's own kind may differ from the series' (an override of scope "this"): the
+    // series' keys cannot measure such an edit either
+    if (next.allDay !== series.allDay || occurrence.allDay !== series.allDay) {
         return fail(
             "refused",
             'a series stays all-day or timed: change this occurrence alone (scope "this")',
