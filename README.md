@@ -1,3 +1,5 @@
+https://github.com/user-attachments/assets/78dd4e12-3d42-47fc-ac29-0964608789ae
+
 # calendar
 
 `@fragiola/calendar` is a headless, accessible event calendar for the web, part of the
